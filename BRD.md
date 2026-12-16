@@ -1,0 +1,100 @@
+# stride-coach: requirements
+
+Related: [`decisions.md`](decisions.md), [`RISKS.md`](RISKS.md), [`next-steps.md`](next-steps.md).
+
+Requirement IDs are stable: never reused or renumbered; one no longer wanted is withdrawn in place. Each states its acceptance criterion and what enforces it: a check, CI job, rehearsal, review, or an upstream RunnerUp change. Priority is Must, Should or Could. This document holds no status: progress is in GitHub issues, the code and its checks.
+
+## 1. Summary
+
+A self-hosted running coach built around [RunnerUp](https://github.com/jonasoreland/runnerup), the free Android run tracker. After each run it updates a training load model and proposes the next week's plan for a human to approve. During runs, RunnerUp speaks timely, varied cues in a recognisable coach's voice, from a cue pack this project generates. No proprietary service, and no network needed on the trail.
+
+## 2. Context and need
+
+LifeBEAM Vi (2016, heart-rate earbuds with a voice coach, now defunct) showed what a coach in the ear can be. Two things made it work: **live nudges** that reacted to the runner's body in the moment, and a **personality** that made them fun to hear. Its weakness was **adaptability**: it did not plan or adjust training for a runner with a serious goal, such as a trail marathon.
+
+Today the pieces are split across closed apps: structured audio workouts (Nike Run Club), adaptive plans (Runna), tracking and history (Strava). No free or self-hosted app covers them together.
+
+RunnerUp already has the live half's foundation: a trigger → feedback pipeline that speaks metrics, events, and "speed up / slow down" when heart rate or pace leaves a target range (`app/src/main/org/runnerup/workout/`; cue grammar in `Documentation/workout.txt`). What it lacks: timely target feedback, one-off and trend cues, and any variety or voice beyond fixed text-to-speech strings. Its open issues ask for the same things ([#941](https://github.com/jonasoreland/runnerup/issues/941), [#1110](https://github.com/jonasoreland/runnerup/issues/1110), [#1116](https://github.com/jonasoreland/runnerup/issues/1116), [#1252](https://github.com/jonasoreland/runnerup/issues/1252), [#1001](https://github.com/jonasoreland/runnerup/issues/1001)).
+
+**Desired outcome:** a runner training for a goal race follows a weekly plan that adapts to what they actually ran, and hears coaching during the run that is timely, varied and in a voice they like, all on software they run themselves.
+
+**Where each part lives** (why: [decisions.md](decisions.md#upstream-first--decided-2026-12-16)):
+
+| Part | Home |
+|---|---|
+| Live cues, triggers, cue-pack playback | RunnerUp, through upstream pull requests |
+| Cue-pack generation, load model, plan proposal | This repository, a service on a self-hosted server |
+| Activity history and metrics display | An existing self-hosted tracker (OQ-1) |
+
+**Phases** (gates: [`next-steps.md`](next-steps.md)):
+
+- **Phase 0:** run with RunnerUp as it is, to establish the habit before building (RISK-1).
+- **Phase 1:** post-run coach: §3.1 and §3.2.
+- **Phase 2:** live coach: §3.3 and §3.4.
+
+**Not in scope:** a phone app or a fork of RunnerUp; an LLM in the live path; nutrition, sleep or injury diagnosis; social features; multi-user accounts; iOS.
+
+## 3. Requirements
+
+### 3.1 History and load (`LOAD`, phase 1)
+
+| ID | Requirement | Priority | Acceptance criterion | Enforced by |
+|---|---|---|---|---|
+| FR-LOAD-01 | Completed activities shall reach the coach from RunnerUp without manual export, through the history tracker or RunnerUp's own sync. | Must | An activity recorded in RunnerUp appears in the coach's input within one hour of the phone syncing. | Acceptance by hand |
+| FR-LOAD-02 | The coach shall read activities from the history tracker and keep no second activity store of its own beyond a derived cache it can rebuild. | Must | Deleting the coach's data and rerunning rebuilds identical load figures. | Test |
+| FR-LOAD-03 | Training load shall be computed by deterministic code from heart rate: per-activity load, chronic (CTL), acute (ATL) and balance (TSB), and time in each heart-rate zone. | Must | Given a fixture set of activities, the figures match hand-computed values. | Unit tests |
+| FR-LOAD-04 | Load shall not depend on GPS pace, which is unreliable on trails and under tree cover. | Must | An activity with no GPS track but a heart-rate stream yields a load. | Unit test |
+| FR-LOAD-05 | Heart-rate zones shall come from the runner's configured thresholds, not age formulas. | Should | Changing the threshold changes zone times on recompute. | Unit test |
+
+### 3.2 Planning (`PLAN`, phase 1)
+
+| ID | Requirement | Priority | Acceptance criterion | Enforced by |
+|---|---|---|---|---|
+| FR-PLAN-01 | The runner shall declare a goal: race date, distance, elevation gain, and the weekdays available to run. | Must | A goal file is read and validated; an invalid one is refused with the field named. | Test |
+| FR-PLAN-02 | After each synced run, or weekly at the latest, an LLM shall propose the next seven days of sessions, given the goal, the load figures and the last weeks' plan against what was run. | Must | A proposal exists within one hour of a sync. | Acceptance by hand |
+| FR-PLAN-03 | Every proposal shall pass deterministic safety limits before a human sees it: weekly volume rise, long-run share of the week, hard sessions per week, rest days, and taper before the goal. A proposal that fails is regenerated or rejected, never shown as valid. | Must | Fixture proposals breaking each limit are rejected with the limit named. | Unit tests |
+| FR-PLAN-04 | No plan shall take effect until the runner approves it; the runner may edit it first. | Must | An unapproved proposal never reaches the phone. | Test; review |
+| FR-PLAN-05 | Each proposal shall state, in plain language, why it differs from the previous week (missed sessions, rising fatigue, phase of the build). | Should | A proposal after a missed long run mentions it. | Acceptance by hand |
+| FR-PLAN-06 | An approved week shall reach RunnerUp as workouts it can run with its own targets and cues (OQ-5). | Should | The approved sessions appear in RunnerUp's workout list. | Acceptance by hand |
+| NFR-PLAN-01 | Activity and health data shall leave the self-hosted server only to the configured LLM endpoint, and the endpoint may be a local model (OQ-2). | Must | With a local endpoint configured, the service makes no outbound connection during planning. | Test; review |
+
+### 3.3 Live coaching (`LIVE`, phase 2, delivered in RunnerUp)
+
+| ID | Requirement | Priority | Acceptance criterion | Enforced by |
+|---|---|---|---|---|
+| FR-LIVE-01 | Leaving the target heart-rate range shall be cued within the grace period the runner sets, in every workout type. | Must | With grace set to 10 s, a cue follows within 10 s of leaving the range, in a basic workout. | Upstream PR for #941, #1110; acceptance by hand |
+| FR-LIVE-02 | The runner shall be able to set one-off cues at chosen times or distances, including halfway. | Should | A cue set at halfway fires once, at halfway. | Upstream PR for #1116, #1252; acceptance by hand |
+| FR-LIVE-03 | Trend cues shall fire on heart-rate drift at steady effort and on a change of heart-rate zone. | Should | Replaying a recorded run with drift produces the drift cue. | Upstream PR for #1001; acceptance by hand |
+| FR-LIVE-04 | A cadence cue shall fire when cadence leaves a target range, where the phone or a sensor reports cadence. | Could | With a target set, a low-cadence stretch is cued. | Upstream PR; acceptance by hand |
+| NFR-LIVE-01 | Live cues shall need no network and no LLM during the run. | Must | A full workout in airplane mode plays every cue. | Acceptance by hand; [decision](decisions.md#no-llm-live--decided-2026-12-16) |
+| NFR-LIVE-02 | Cues shall not nag: the same cue shall not repeat sooner than its configured interval, and higher-priority cues pre-empt lower ones. | Must | Holding out of range for 5 minutes yields cues at the set interval, not continuously. | Upstream RunnerUp behaviour; acceptance by hand |
+
+### 3.4 Voice (`VOICE`, phase 2)
+
+| ID | Requirement | Priority | Acceptance criterion | Enforced by |
+|---|---|---|---|---|
+| FR-VOICE-01 | Each cue shall have several phrase variants, and the same variant shall not play twice in a row. | Must | Ten consecutive triggers of one cue never repeat a variant back to back. | Upstream PR (cue packs); acceptance by hand |
+| FR-VOICE-02 | RunnerUp shall load a cue pack, a folder of phrase text or audio clips per cue, and fall back to its built-in speech for any cue the pack lacks. | Must | Removing one cue's clips from a pack plays the built-in phrase for that cue only. | Upstream PR (cue packs); acceptance by hand |
+| FR-VOICE-03 | This project shall generate a cue pack from a persona description: an LLM writes the variants per cue, offline, and a local text-to-speech engine renders them (OQ-3). | Must | A run of the generator yields a pack RunnerUp loads. | Test (pack format); acceptance by hand |
+| FR-VOICE-04 | Generated phrases shall be checked before a pack is published: spoken length under a limit, the cue's meaning kept (a "slow down" variant never urges speed), and no medical claims. | Must | Fixture phrases breaking each rule are rejected. | Unit tests; review of each new persona |
+| FR-VOICE-05 | A new pack shall reach the phone without copying files by hand (OQ-4). | Should | A regenerated pack is in use on the next run. | Acceptance by hand |
+
+### 3.5 Repository and operation (`OPS`)
+
+| ID | Requirement | Priority | Acceptance criterion | Enforced by |
+|---|---|---|---|---|
+| NFR-OPS-01 | The service shall run unattended on a self-hosted server and report a failed or missed run. | Must | A forced failure raises an alert; so does a skipped scheduled run. | Rehearsal |
+| NFR-OPS-02 | Deployment specifics (hosts, endpoints, credentials) shall arrive through configuration, never from the repository. | Must | The repository names no host or credential. | Review; CI secret scan |
+| NFR-SEC-01 | No secret shall be committed. | Must | The secret scan passes on every pushed commit. | CI; pre-push hook |
+| NFR-LIC-01 | No RunnerUp (GPL-3.0) code shall be copied into this MIT repository; the two meet only through files: activities, workouts and cue packs. | Must | No RunnerUp source under this tree. | Review; [decision](decisions.md#licence-split--decided-2026-12-16) |
+
+## 4. Open questions
+
+| ID | Resolution |
+|---|---|
+| OQ-1 | Open: history tracker. FitTrackee (self-hosted, has an API) or GoldenCheetah (desktop, richer models). Decides FR-LOAD-01 and FR-LOAD-02. |
+| OQ-2 | Open: LLM endpoint for FR-PLAN-02 and FR-VOICE-03, local or hosted, given NFR-PLAN-01. |
+| OQ-3 | Open: text-to-speech engine for rendering clips (local, licence compatible with distributing packs). |
+| OQ-4 | Open: how packs and plans reach the phone (a synced folder, or RunnerUp's sync). |
+| OQ-5 | Open: whether RunnerUp can import workouts from a file, or FR-PLAN-06 needs an upstream change. |
+| OQ-6 | Open: whether RunnerUp's maintainers accept cue packs (FR-VOICE-01, FR-VOICE-02). If not, see RISK-2. |

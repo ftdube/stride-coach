@@ -1,5 +1,5 @@
 # stride-coach
 
-Self-hosted AI running coach: post-run training plans and audio cue packs for [RunnerUp](https://github.com/jonasoreland/runnerup).
+Self-hosted running coach for [RunnerUp](https://github.com/jonasoreland/runnerup): post-run load tracking and weekly plans you approve, and audio cue packs that give RunnerUp's live coaching a voice.
 
-Status: alignment phase, no code yet. See [docs/need-delta.md](docs/need-delta.md).
+Status: requirements only, no code yet. Start with [`BRD.md`](BRD.md). Security reports: [`SECURITY.md`](SECURITY.md).

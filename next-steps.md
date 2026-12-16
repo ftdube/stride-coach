@@ -1,8 +1,11 @@
 # Next steps
 
+Waiting work and phase gates. Work that could start today is a GitHub issue instead.
+
 | Work | Trigger |
 |---|---|
-| PR to RunnerUp: honour the target-coaching grace setting ([#941](https://github.com/jonasoreland/runnerup/issues/941), [#1110](https://github.com/jonasoreland/runnerup/issues/1110)) | Need/delta doc merged |
-| Open one RunnerUp proposal issue: phrase variants, cue packs, one-off and trend triggers | Grace PR reviewed (gauges maintainer responsiveness) |
-| Post-run planner (load model + LLM proposal + approval) | Several weeks of consistent runs logged with plain RunnerUp |
-| Cue-pack generator (LLM phrases → audio folder) | Cue-pack format accepted upstream |
+| PR to RunnerUp: honour the target-feedback grace setting in every workout type (BRD FR-LIVE-01; #941, #1110) | BRD merged |
+| One RunnerUp proposal issue: phrase variants, cue packs, one-off and trend cues (FR-LIVE-02, FR-LIVE-03, FR-VOICE-01, FR-VOICE-02) | The grace PR has a maintainer response |
+| CI: secret scan on every change, a `gate` job as the one required check; pre-push gitleaks hook | First code in the repository |
+| Phase 1, post-run coach (BRD §3.1, §3.2) | Phase 0 passes: four consecutive weeks with every planned run logged in plain RunnerUp (RISK-1), and OQ-1 decided |
+| Phase 2, live coach (BRD §3.3, §3.4) | Phase 1 has run a full training block, and OQ-6 is answered |
