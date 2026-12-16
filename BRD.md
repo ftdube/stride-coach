@@ -28,7 +28,7 @@ RunnerUp already has the live half's foundation: a trigger → feedback pipeline
 
 **Phases** (gates: [`next-steps.md`](next-steps.md)):
 
-- **Phase 0:** run with RunnerUp as it is, to establish the habit before building (RISK-1).
+- **Phase 0:** run with RunnerUp as it is, to establish the habit before building (RISK-1), and settle the heart-rate source (OQ-7) by test.
 - **Phase 1:** post-run coach: §3.1 and §3.2.
 - **Phase 2:** live coach: §3.3 and §3.4.
 
@@ -45,7 +45,7 @@ RunnerUp already has the live half's foundation: a trigger → feedback pipeline
 | FR-LOAD-03 | Training load shall be computed by deterministic code from heart rate. Per-activity load is Banister TRIMP: the sum over each minute of minutes × HRr × 0.64 × e^(1.92 × HRr), where HRr = (HR − rest HR) ÷ (max HR − rest HR), from the runner's configured resting and maximum heart rate. Daily load is the sum of that day's activities, a day with none counts 0. CTL and ATL are exponentially weighted averages of daily load with time constants of 42 and 7 days, both starting at 0 on the first day of history; TSB for a day is the previous day's CTL − ATL. Time in each heart-rate zone is also reported. Missing heart rate: FR-LOAD-06. | Must | Given a fixture set of activities, the figures match hand-computed values. | Unit tests |
 | FR-LOAD-04 | Load shall not depend on GPS pace, which is unreliable on trails and under tree cover. | Must | An activity with no GPS track but a heart-rate stream yields a load. | Unit test |
 | FR-LOAD-05 | Heart-rate zones shall come from the runner's configured thresholds, not age formulas. | Should | Changing the threshold changes zone times on recompute. | Unit test |
-| FR-LOAD-06 | An activity with no heart-rate stream shall still yield a load, from duration and the runner's perceived effort, marked lower confidence. | Must | An activity with no heart rate and an effort rating yields a load flagged low confidence. | Unit test |
+| FR-LOAD-06 | An activity with no heart-rate stream shall still yield a load, from its duration and the runner's perceived effort on the 0–10 CR-10 scale, marked lower confidence. The rating stands in for heart-rate reserve: HRr = rating ÷ 10, held for the whole duration, in FR-LOAD-03's TRIMP formula, so both loads share one unit. | Must | An activity of 60 min with no heart rate and a rating of 5 yields 60 × 0.5 × 0.64 × e^(0.96) ≈ 50.1, flagged low confidence. | Unit test |
 | FR-LOAD-07 | Weekly elevation gain and loss shall be computed alongside load, from barometric altitude where recorded and GPS otherwise. Heart-rate load under-counts descents, which drive muscle damage on trails. | Must | A fixture week with known climbs yields the hand-computed gain and loss. | Unit tests |
 
 ### 3.2 Planning (`PLAN`, phase 1)
@@ -58,7 +58,7 @@ RunnerUp already has the live half's foundation: a trigger → feedback pipeline
 | FR-PLAN-04 | No plan shall take effect until the runner approves it; the runner may edit it first. | Must | An unapproved proposal never reaches the phone. | Test; review |
 | FR-PLAN-05 | Each proposal shall state, in plain language, why it differs from the previous week (missed sessions, rising fatigue, phase of the build). | Should | A proposal after a missed long run mentions it. | Acceptance by hand |
 | FR-PLAN-06 | An approved week shall reach RunnerUp as workouts it can run with its own targets and cues (OQ-5). | Should | The approved sessions appear in RunnerUp's workout list. | Acceptance by hand |
-| FR-PLAN-07 | Plans shall progress weekly vertical gain toward the goal's elevation, within a limit on its weekly rise like those of FR-PLAN-03. | Should | A fixture proposal raising vertical beyond the limit is rejected with the limit named. | Unit tests |
+| FR-PLAN-07 | Plans shall progress weekly vertical gain (FR-LOAD-07) toward the goal's elevation. Default limit, in FR-PLAN-03's limits file: weekly planned gain rises at most 10% over the highest of the last three weeks. The limits file is validated on load: each limit a non-negative number, or the file is refused with the field named. | Should | A fixture proposal raising vertical beyond the limit is rejected with the limit named; a limits file with a negative value is refused. | Unit tests |
 | NFR-PLAN-01 | Activity and health data shall leave the self-hosted server only to the configured LLM endpoint, and the endpoint may be a local model (OQ-2). | Must | With a local endpoint configured, the service makes no outbound connection during planning. | Test; review |
 
 ### 3.3 Live coaching (`LIVE`, phase 2, delivered in RunnerUp)
