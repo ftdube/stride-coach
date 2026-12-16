@@ -14,7 +14,7 @@ repository's maintainers and to GitHub — not publicly.
 Please do not open a public issue for a security problem.
 
 Especially in scope: anything that sends a runner's activity or health data
-anywhere other than the configured LLM endpoint.
+out of the self-hosted server to anywhere other than the configured LLM endpoint.
 
 ## What to expect
 
