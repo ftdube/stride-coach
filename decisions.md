@@ -18,6 +18,10 @@ Maintainer stance, read from the issue threads on 2026-12-16 (#465, #941, #1001,
 
 **Revisit if** the maintainers decline cue packs (RISK-2).
 
+## Heart rate over pace for live cues — decided 2026-12-16
+
+Pace-based trend cues (pace fade in the final km) are left out. GPS pace is unreliable on trails and under tree cover, and RunnerUp's maintainer distrusts it for coaching (#941). **Revisit if** road races become a goal.
+
 ## Human approves the plan — decided 2026-12-16
 
 The LLM proposes; deterministic limits screen the proposal; the runner approves. Load figures are computed in code. Rejected: auto-applying LLM plans. A bad plan costs an injury, and LLM arithmetic is unreliable. **Revisit if** the limits catch every bad proposal over a full training block and approval becomes a formality.
