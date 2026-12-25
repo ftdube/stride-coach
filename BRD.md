@@ -18,6 +18,8 @@ RunnerUp already has the live half's foundation: a trigger → feedback pipeline
 
 **Desired outcome:** a runner training for a goal race follows a weekly plan that adapts to what they actually ran, and hears coaching during the run that is timely, varied and in a voice they like, all on software they run themselves.
 
+**Measured by:** plan adherence per training block (sessions run ÷ sessions approved), and the goal race completed. Adherence of at least 80% over a full block is the Phase 1 → 2 exit.
+
 **Where each part lives** (why: [decisions.md](decisions.md#upstream-first--decided-2026-12-16)):
 
 | Part | Home |
@@ -32,7 +34,7 @@ RunnerUp already has the live half's foundation: a trigger → feedback pipeline
 - **Phase 1:** post-run coach: §3.1 and §3.2.
 - **Phase 2:** live coach: §3.3 and §3.4.
 
-**Not in scope:** a phone app or a fork of RunnerUp; an LLM in the live path; nutrition, sleep or injury diagnosis; social features; multi-user accounts; iOS.
+**Not in scope:** a phone app or a fork of RunnerUp; an LLM in the live path; nutrition, sleep or injury diagnosis; social features, challenges and gamification; multi-user accounts; iOS.
 
 ## 3. Requirements
 
@@ -47,6 +49,7 @@ RunnerUp already has the live half's foundation: a trigger → feedback pipeline
 | FR-LOAD-05 | Heart-rate zones shall come from the runner's configured thresholds, not age formulas. | Should | Changing the threshold changes zone times on recompute. | Unit test |
 | FR-LOAD-06 | An activity with no heart-rate stream shall still yield a load, from its duration and the runner's perceived effort on the 0–10 CR-10 scale, marked lower confidence. The rating stands in for heart-rate reserve: HRr = rating ÷ 10, held for the whole duration, in FR-LOAD-03's TRIMP formula, so both loads share one unit. | Must | An activity of 60 min with no heart rate and a rating of 5 yields 60 × 0.5 × 0.64 × e^(0.96) ≈ 50.1, flagged low confidence. | Unit test |
 | FR-LOAD-07 | Weekly elevation gain and loss shall be computed alongside load, from barometric altitude where recorded and GPS otherwise. Heart-rate load under-counts descents, which drive muscle damage on trails. | Must | A fixture week with known climbs yields the hand-computed gain and loss. | Unit tests |
+| FR-LOAD-08 | Every 6 to 8 weeks, the coach shall prompt the runner to refresh their heart-rate thresholds by a field test, or sooner when run data suggest they have drifted. | Should | With thresholds unchanged for 8 weeks, the next proposal carries the prompt. | Test |
 
 ### 3.2 Planning (`PLAN`, phase 1)
 
@@ -59,6 +62,7 @@ RunnerUp already has the live half's foundation: a trigger → feedback pipeline
 | FR-PLAN-05 | Each proposal shall state, in plain language, why it differs from the previous week (missed sessions, rising fatigue, phase of the build). | Should | A proposal after a missed long run mentions it. | Acceptance by hand |
 | FR-PLAN-06 | An approved week shall reach RunnerUp as workouts it can run with its own targets and cues (OQ-5). | Should | The approved sessions appear in RunnerUp's workout list. | Acceptance by hand |
 | FR-PLAN-07 | Plans shall progress weekly vertical gain (FR-LOAD-07) toward the goal's elevation. Default limit, in FR-PLAN-03's limits file: weekly planned gain rises at most 10% over the highest of the last three weeks. The limits file is validated on load: each limit a non-negative number, or the file is refused with the field named. | Should | A fixture proposal raising vertical beyond the limit is rejected with the limit named; a limits file with a negative value is refused. | Unit tests |
+| FR-PLAN-08 | Each synced run shall get a short debrief (one paragraph: what was planned, what was run, what stood out), shown with the next proposal. | Could | A synced run produces a debrief naming its planned and actual session. | Acceptance by hand |
 | NFR-PLAN-01 | Activity and health data shall leave the self-hosted server only to the configured LLM endpoint, and the endpoint may be a local model (OQ-2). | Must | With a local endpoint configured, the service makes no outbound connection during planning. | Test; review |
 
 ### 3.3 Live coaching (`LIVE`, phase 2, delivered in RunnerUp)
@@ -70,17 +74,20 @@ RunnerUp already has the live half's foundation: a trigger → feedback pipeline
 | FR-LIVE-03 | Trend cues shall fire on heart-rate drift at steady effort and on a change of heart-rate zone. | Should | Replaying a recorded run with drift produces the drift cue. | Upstream PR for #1001; acceptance by hand |
 | FR-LIVE-04 | A cadence cue shall fire when cadence leaves a target range, where the phone or a sensor reports cadence. | Could | With a target set, a low-cadence stretch is cued. | Upstream PR; acceptance by hand |
 | FR-LIVE-05 | Grade-aware cues shall fire when heart rate is high on a sustained climb, where barometric altitude is available. | Could | Replaying a recorded climb with high heart rate produces the climb cue. | Upstream PR; acceptance by hand |
+| FR-LIVE-06 | The runner shall be able to ask for a status cue on demand (distance, time, heart rate, against plan) without looking at the phone, for example by a headset or volume button. | Could | One button press mid-run plays the status cue. | Upstream PR (related: #1026); acceptance by hand |
 | NFR-LIVE-01 | Live cues shall need no network and no LLM during the run. | Must | A full workout in airplane mode plays every cue. | Acceptance by hand; [decision](decisions.md#no-llm-live--decided-2026-12-16) |
 | NFR-LIVE-02 | Cues shall not nag: the same cue shall not repeat sooner than its configured interval, and higher-priority cues pre-empt lower ones. | Must | Holding out of range for 5 minutes yields cues at the set interval, not continuously. | Upstream RunnerUp behaviour; acceptance by hand |
+| NFR-LIVE-03 | Cues, spoken or clips, shall duck music and stay audible at the runner's usual music volume. | Must | With music playing, every cue in a full workout is heard. | Upstream PR (related: #1208); acceptance by hand |
 
 ### 3.4 Voice (`VOICE`, phase 2)
 
 | ID | Requirement | Priority | Acceptance criterion | Enforced by |
 |---|---|---|---|---|
 | FR-VOICE-01 | Each cue shall have several phrase variants, and the same variant shall not play twice in a row. | Must | Ten consecutive triggers of one cue never repeat a variant back to back. | Upstream PR (cue packs); acceptance by hand |
-| FR-VOICE-02 | RunnerUp shall load a cue pack, a folder of phrase text or audio clips per cue, and fall back to its built-in speech for any cue the pack lacks. | Must | Removing one cue's clips from a pack plays the built-in phrase for that cue only. | Upstream PR (cue packs); acceptance by hand |
+| FR-VOICE-02 | RunnerUp shall load a cue pack, a folder of phrase text or audio clips per cue, and fall back to its built-in speech for any cue the pack lacks. Variants may be keyed by session type (easy, long, intervals, recovery) and run phase (first km, final km, interval n of m); the most specific match plays, in the pack format rather than new settings. | Must | Removing one cue's clips from a pack plays the built-in phrase for that cue only. | Upstream PR (cue packs); acceptance by hand |
 | FR-VOICE-03 | This project shall generate a cue pack from a persona description: an LLM writes the variants per cue, offline, and a local text-to-speech engine renders them (OQ-3). | Must | A run of the generator yields a pack RunnerUp loads. | Test (pack format); acceptance by hand |
 | FR-VOICE-04 | Generated phrases shall be checked before a pack is published: a rendered clip at most 5 s long (measured on the rendered audio file), the cue's meaning kept (a "slow down" variant never urges speed), and no medical claims. | Must | Fixture phrases breaking each rule are rejected. | Unit tests; review of each new persona |
+| FR-VOICE-06 | Structured sessions shall be narrated: warmup and cooldown starts, and each interval announced as n of m. | Should | An interval workout announces every interval with its number. | Upstream PR; acceptance by hand |
 | NFR-VOICE-01 | A cue pack shall carry a manifest with a schema version and locale, the format published upstream with the loader. RunnerUp shall use built-in speech for every cue of a pack whose major version it does not know. | Must | A pack with an unknown major version plays built-in speech for every cue. | Upstream PR (cue packs); test (pack format) |
 | FR-VOICE-05 | A new pack shall reach the phone without copying files by hand (OQ-4). | Should | A regenerated pack is in use on the next run. | Acceptance by hand |
 
@@ -90,6 +97,7 @@ RunnerUp already has the live half's foundation: a trigger → feedback pipeline
 |---|---|---|---|---|
 | NFR-OPS-01 | The service shall run unattended on a self-hosted server and report a failed or missed run. | Must | A forced failure raises an alert; so does a skipped scheduled run. | Rehearsal |
 | NFR-OPS-02 | Deployment specifics (hosts, endpoints, credentials) shall arrive through configuration, never from the repository. | Must | The repository names no host or credential. | Review; CI secret scan |
+| NFR-OPS-03 | The derived cache, the goal and the approved plans shall live on the self-hosted server, and the goal and approved plans shall be included in its backups; the cache is rebuilt, not backed up (FR-LOAD-02). | Should | After restoring the server from backup, the goal and approved plans are present and load figures rebuild. | Rehearsal |
 | NFR-SEC-01 | No secret shall be committed. | Must | The secret scan passes on every pushed commit. | CI; pre-push hook |
 | NFR-LIC-01 | No RunnerUp (GPL-3.0) code shall be copied into this MIT repository; the two meet only through files: activities, workouts and cue packs. | Must | No RunnerUp source under this tree. | Review; [decision](decisions.md#licence-split--decided-2026-12-16) |
 
