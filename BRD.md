@@ -105,7 +105,7 @@ RunnerUp already has the live half's foundation: a trigger → feedback pipeline
 
 | ID | Resolution |
 |---|---|
-| OQ-1 | Open: history tracker. FitTrackee (self-hosted, has an API) or GoldenCheetah (desktop, richer models). Decides FR-LOAD-01 and FR-LOAD-02. |
+| OQ-1 | Open: history tracker. Endurain (self-hosted server; RunnerUp has a built-in sync to it, which cannot log in to Endurain v0.21 or later until RunnerUp supports its PKCE login), FitTrackee (self-hosted server with an API; no RunnerUp sync, so activities need RunnerUp's file or WebDAV export and an import step), or GoldenCheetah (desktop, richer models, no server). Decides FR-LOAD-01 and FR-LOAD-02. |
 | OQ-2 | Open: LLM endpoint for FR-PLAN-02 and FR-VOICE-03, local or hosted, given NFR-PLAN-01. |
 | OQ-3 | Open: text-to-speech engine for rendering clips (local, licence compatible with distributing packs). |
 | OQ-4 | Open: how packs and plans reach the phone (a synced folder, or RunnerUp's sync). |
