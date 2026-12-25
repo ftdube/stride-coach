@@ -18,7 +18,7 @@ RunnerUp already has the live half's foundation: a trigger → feedback pipeline
 
 **Desired outcome:** a runner training for a goal race follows a weekly plan that adapts to what they actually ran, and hears coaching during the run that is timely, varied and in a voice they like, all on software they run themselves.
 
-**Measured by:** plan adherence per training block, and the goal race completed. Adherence of at least 80% over a full block is the Phase 1 → 2 exit. Counting: each session of the latest approved version of each week counts once in the denominator (a mid-week revision replaces the sessions it changes; a session the runner removes before its day does not count). A session is run when a synced activity on its day reaches at least 75% of its planned duration; a shorter one counts as half. Rest days count in neither.
+**Measured by:** plan adherence per training block, and the goal race completed. Adherence of at least 80% over a full block is the Phase 1 → 2 exit. Counting: each session of the latest approved version of each week counts once in the denominator (a mid-week revision replaces the sessions it changes; a session the runner removes before its day does not count). A session is run when a synced activity on its day reaches at least 75% of its planned duration; a shorter one counts as half. Rest days count in neither. The goal race counts as completed when a synced activity on the goal's race date covers at least 90% of its distance (GPS under-reads on trails), or when the runner marks it completed for an activity that never synced.
 
 **Where each part lives** (why: [decisions.md](decisions.md#upstream-first--decided-2026-12-16)):
 
