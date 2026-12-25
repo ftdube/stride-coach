@@ -10,6 +10,10 @@ Self-hosted running coach around [RunnerUp](https://github.com/jonasoreland/runn
 - **Never copy RunnerUp (GPL-3.0) code into this MIT repository** (NFR-LIC-01).
 - **`BRD.md` holds requirements, never status, dates or revision history.** Progress is issues and git.
 
+## Gotchas
+
+- An approval counts only if someone else made the last push that changed files: an empty commit is not a reviewable push, so it does not hand the last push to its pusher.
+
 ## Contributing
 
 What an outside contributor must follow that CI does not enforce:
